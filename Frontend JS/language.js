@@ -99,12 +99,10 @@ function changeLanguage(lang) {
         languageButton.textContent = translations[lang].language + " ▼";
     }
 
-    // Update selected option
+    // Hide currently selected language
     languageOptions.forEach(option => {
-        option.classList.toggle(
-            "selected",
-            option.dataset.lang === lang
-        );
+        option.style.display =
+            option.dataset.lang === lang ? "none" : "block";
     });
 }
 
