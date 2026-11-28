@@ -1,5 +1,4 @@
-
-const API_URL = "http://localhost:5000/api/products";
+const API_URL = `${window.API_BASE_URL}/api/products`;
 
 const productsContainer = document.getElementById("products-container");
 const searchBar = document.getElementById("search-bar");
@@ -68,7 +67,7 @@ function addToWishlist(product) {
 async function fetchProducts() {
     try {
         productsContainer.textContent = "Loading products...";
-        const response = await fetch(API_URL);
+        const response = await fetch(`${window.API_BASE_URL}/api/products`);
         if (!response.ok) {
             throw new Error("Could not fetch products");
         }

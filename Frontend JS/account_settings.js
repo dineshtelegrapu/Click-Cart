@@ -28,7 +28,7 @@ if (saveSettings) {
 
             try {
                 const response = await fetch(
-                    "http://localhost:5000/api/auth/me",
+                    `${window.API_BASE_URL}/api/auth/me`,
                     {
                         method: "GET",
                         headers: {
@@ -135,7 +135,7 @@ if (saveSettings) {
                 saveSettings.textContent = "Saving...";
 
                 const response = await fetch(
-                    "http://localhost:5000/api/auth/settings",
+                    `${window.API_BASE_URL}/api/auth/settings`,
                     {
                         method: "PUT",
                         headers: {
