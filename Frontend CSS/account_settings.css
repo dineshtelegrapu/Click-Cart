@@ -113,12 +113,12 @@
 }
 
 .save-settings-btn {
-    background: #007bff;
+    background: #ff6600;
     color: #fff;
 }
 
 .save-settings-btn:hover {
-    background: #0056b3;
+    background: #e55500;
 }
 
 .cancel-settings-btn {
