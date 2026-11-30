@@ -1,7 +1,11 @@
-// CART PAGE
+// CLIK-CART - CART PAGE
+
 const cartContainer = document.getElementById("cart-container");
+
 if (cartContainer) {
-    // Get Cart
+
+    // GET CART FROM LOCAL STORAGE
+
     let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
     const totalItems = document.getElementById("total-items");
@@ -13,7 +17,11 @@ if (cartContainer) {
     // DISPLAY CART
     function displayCart() {
         cartContainer.innerHTML = "";
+
+        // EMPTY CART
+
         if (cart.length === 0) {
+
             cartContainer.innerHTML = `
                 <div class="empty-cart">
                     <h2>Your cart is empty</h2>
@@ -21,145 +29,300 @@ if (cartContainer) {
                     <a href="products.html">Continue Shopping</a>
                 </div>
             `;
+
             updateSummary();
             return;
         }
 
+
+        // DISPLAY PRODUCTS
+
         cart.forEach((product, index) => {
+
             const card = document.createElement("div");
+
             card.className = "cart-card";
+
             card.innerHTML = `
-                <img src="${product.image}" alt="${product.name}">
+
+                <!-- PRODUCT IMAGE -->
+
+                <img
+                    src="${product.image}"
+                    alt="${product.name}"
+                >
+
+                <!-- PRODUCT INFORMATION -->
+
                 <div class="cart-card-info">
+
                     <h3>${product.name}</h3>
-                    <p>${product.description || ""}</p>
+
+                    <p>
+                        ${product.description || "No description available."}
+                    </p>
+
+                    <!-- PRICE -->
 
                     <div class="price">
                         ₹${Number(product.price).toLocaleString("en-IN")}
                     </div>
 
+                    <!-- QUANTITY -->
+
                     <h4 class="cart-count">
-                        ${product.quantity}
+                        Quantity: ${product.quantity}
                     </h4>
 
-                    <a href="#" class="add-to-cart"
-                       data-index="${index}">
-                        Add 1 +
-                    </a>
+                    <!-- QUANTITY AND REMOVE BUTTONS -->
 
-                    <a href="#" class="remove-from-cart"
-                       data-index="${index}">
-                        Remove
-                    </a>
+                    <div class="cart-actions">
+
+                        <div class="quantity-control">
+
+                            <button
+                                type="button"
+                                class="quantity-btn decrease-quantity"
+                                data-index="${index}"
+                                aria-label="Decrease quantity"
+                            >
+                                −
+                            </button>
+
+                            <span class="quantity-value">
+                                ${product.quantity}
+                            </span>
+
+                            <button
+                                type="button"
+                                class="quantity-btn increase-quantity"
+                                data-index="${index}"
+                                aria-label="Increase quantity"
+                            >
+                                +
+                            </button>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            class="remove-from-cart"
+                            data-index="${index}"
+                        >
+                            Remove
+                        </button>
+
+                    </div>
 
                 </div>
             `;
+
             cartContainer.appendChild(card);
+
         });
+
         addCartEvents();
+
         updateSummary();
     }
 
     // ADD / REMOVE CART EVENTS
+
     function addCartEvents() {
 
-        // Add Quantity
-        document.querySelectorAll(".add-to-cart").forEach(button => {
-            button.addEventListener("click", function(event) {
-                event.preventDefault();
+
+        // INCREASE QUANTITY (+)
+
+        document.querySelectorAll(".increase-quantity").forEach(button => {
+
+            button.addEventListener("click", function() {
+
                 const index = Number(this.dataset.index);
-                if (cart[index].quantity < 10) {
-                    cart[index].quantity++;
+
+                if (Number(cart[index].quantity) < 10) {
+
+                    cart[index].quantity =
+                        Number(cart[index].quantity) + 1;
+
                     saveCart();
 
-                }
-                else {
+                } else {
+
                     alert("Maximum quantity of 10 reached!");
 
                 }
+
             });
+
         });
 
 
-        // Remove Product
+        // DECREASE QUANTITY (-)
+
+        document.querySelectorAll(".decrease-quantity").forEach(button => {
+
+            button.addEventListener("click", function() {
+
+                const index = Number(this.dataset.index);
+
+                if (Number(cart[index].quantity) > 1) {
+
+                    cart[index].quantity =
+                        Number(cart[index].quantity) - 1;
+
+                } else {
+
+                    // REMOVE PRODUCT IF QUANTITY IS 1
+
+                    cart.splice(index, 1);
+
+                }
+
+                saveCart();
+
+            });
+
+        });
+
+
+        // REMOVE PRODUCT
+
         document.querySelectorAll(".remove-from-cart").forEach(button => {
 
-            button.addEventListener("click", function(event) {
-                event.preventDefault();
+            button.addEventListener("click", function() {
+
                 const index = Number(this.dataset.index);
+
                 cart.splice(index, 1);
+
                 saveCart();
+
             });
+
         });
+
     }
 
-    // UPDATE SUMMARY
+    // UPDATE CART SUMMARY
+
     function updateSummary() {
+
         let items = 0;
         let amount = 0;
 
         cart.forEach(product => {
+
             items += Number(product.quantity);
-            amount += Number(product.price) * Number(product.quantity);
+
+            amount +=
+                Number(product.price) * Number(product.quantity);
 
         });
 
+
+        // TOTAL ITEMS
+
         if (totalItems) {
+
             totalItems.textContent = items;
-        }
-        if (totalAmount) {
-            totalAmount.textContent =
-                "₹" + amount.toLocaleString("en-IN");
-        }
-        if (cartIconCount) {
-            cartIconCount.textContent = items;
+
         }
 
-        // Disable checkout when cart is empty
+
+        // TOTAL AMOUNT
+
+        if (totalAmount) {
+
+            totalAmount.textContent =
+                "₹" + amount.toLocaleString("en-IN");
+
+        }
+
+
+        // CART ICON COUNT
+
+        if (cartIconCount) {
+
+            cartIconCount.textContent = items;
+
+        }
+
+
+        // DISABLE CHECKOUT WHEN CART IS EMPTY
+
         if (proceedButton) {
+
             proceedButton.style.pointerEvents =
                 cart.length === 0 ? "none" : "auto";
 
             proceedButton.style.opacity =
                 cart.length === 0 ? "0.5" : "1";
+
         }
+
     }
 
     // SAVE CART
+
     function saveCart() {
+
         localStorage.setItem(
             "cart",
             JSON.stringify(cart)
         );
+
         displayCart();
+
     }
 
     // CART SEARCH
+
     if (searchBar) {
+
         searchBar.addEventListener("input", function() {
+
             const searchText = this.value.toLowerCase();
+
             document.querySelectorAll(".cart-card").forEach(card => {
+
                 const productName =
                     card.querySelector("h3").textContent.toLowerCase();
+
+                const productDescription =
+                    card.querySelector("p").textContent.toLowerCase();
+
+                const matchesSearch =
+                    productName.includes(searchText) ||
+                    productDescription.includes(searchText);
+
                 card.style.display =
-                    productName.includes(searchText) ? "flex" : "none";
+                    matchesSearch ? "flex" : "none";
+
             });
+
         });
+
     }
 
     // PROCEED TO CHECKOUT
+
     if (proceedButton) {
+
         proceedButton.addEventListener("click", function(event) {
+
             if (cart.length === 0) {
+
                 event.preventDefault();
-                alert("Your cart is empty! Please add products before checkout.");
-                return;
+
+                alert(
+                    "Your cart is empty! Please add products before checkout."
+                );
+
             }
-            // Navigate to checkout.html
-            // Cart data is already saved in localStorage.
+
         });
+
     }
-    
     // INITIAL CART LOAD
     displayCart();
 }

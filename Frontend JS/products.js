@@ -33,6 +33,7 @@ function addToCart(product) {
         cart.push({
             productId: product._id,
             name: product.name,
+            description: product.description,
             image: product.image,
             price: Number(product.price),
             quantity: 1
