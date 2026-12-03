@@ -6,6 +6,7 @@ if (loginForm) {
     const emailInput = document.getElementById("email");
     const password = document.getElementById("password");
     const showPassword = document.getElementById("showPassword");
+    const submitBtn = loginForm.querySelector("button[type='submit']");
 
     // Show / Hide Password
     if (showPassword) {
@@ -27,8 +28,22 @@ if (loginForm) {
             return;
         }
 
+        // Make sure config.js loaded
+        if (!window.API_BASE_URL) {
+            console.error("API_BASE_URL is not defined. Check that config.js loads before login.js.");
+            alert("App configuration error. Please contact support.");
+            return;
+        }
+
+        // Remove any trailing slash to avoid //api/... (404)
+        const API = window.API_BASE_URL.replace(/\/+$/, "");
+
+        submitBtn.disabled = true;
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = "Logging in...";
+
         try {
-            const response = await fetch(`${window.API_BASE_URL}/api/auth/login`, {
+            const response = await fetch(`${API}/api/auth/login`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -39,11 +54,18 @@ if (loginForm) {
                 })
             });
 
-            const data = await response.json();
+            // Server may return non-JSON (e.g. an HTML 404 page), so parse safely
+            let data = {};
+            try {
+                data = await response.json();
+            } catch {
+                data = {};
+            }
 
             // Check login response
             if (!response.ok) {
-                alert(data.message || "Invalid email or password.");
+                console.error("Login failed:", response.status, response.url);
+                alert(data.message || `Login failed (error ${response.status}).`);
                 return;
             }
 
@@ -55,12 +77,15 @@ if (loginForm) {
 
             alert("Login Successful!");
 
-            // Go to home page
-            window.location.href = "../Frontend HTML/index.html";
+            // Go to home page (same folder as login.html)
+            window.location.href = "index.html";
 
         } catch (error) {
             console.error("Login error:", error);
-            alert("Unable to connect to the server. Please try again.");
+            alert("Unable to connect to the server. If it was idle, wait a few seconds and try again.");
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
         }
     });
 }

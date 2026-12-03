@@ -8,6 +8,7 @@ if (signupForm) {
     const signupPassword = document.getElementById("signupPassword");
     const confirmPassword = document.getElementById("confirmPassword");
     const showPassword = document.getElementById("signupShowPassword");
+    const submitBtn = signupForm.querySelector("button[type='submit']");
 
     // Show / Hide Password
     if (showPassword) {
@@ -45,8 +46,22 @@ if (signupForm) {
             return;
         }
 
+        // Make sure config.js loaded
+        if (!window.API_BASE_URL) {
+            console.error("API_BASE_URL is not defined. Check that config.js loads before signup.js.");
+            alert("App configuration error. Please contact support.");
+            return;
+        }
+
+        // Remove any trailing slash to avoid //api/... (404)
+        const API = window.API_BASE_URL.replace(/\/+$/, "");
+
+        submitBtn.disabled = true;
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = "Creating account...";
+
         try {
-            const response = await fetch(`${window.API_BASE_URL}/api/auth/signup`, {
+            const response = await fetch(`${API}/api/auth/signup`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -58,21 +73,31 @@ if (signupForm) {
                 })
             });
 
-            const data = await response.json();
+            // Server may return non-JSON (e.g. an HTML 404 page), so parse safely
+            let data = {};
+            try {
+                data = await response.json();
+            } catch {
+                data = {};
+            }
 
             if (!response.ok) {
-                alert(data.message || "Signup failed.");
+                console.error("Signup failed:", response.status, response.url);
+                alert(data.message || `Signup failed (error ${response.status}).`);
                 return;
             }
 
             alert("Account created successfully!");
 
-            // Go to login page
-            window.location.href = "../Frontend HTML/login.html";
+            // Go to login page (same folder as signup.html)
+            window.location.href = "login.html";
 
         } catch (error) {
             console.error("Signup error:", error);
-            alert("Unable to connect to the server. Please try again.");
+            alert("Unable to connect to the server. If it was idle, wait a few seconds and try again.");
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
         }
     });
 }

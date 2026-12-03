@@ -10,6 +10,28 @@ if (ordersContainer) {
     const token = localStorage.getItem("token");
     const isLoggedIn = localStorage.getItem("isLoggedIn");
 
+    // Prevent HTML injection when showing order data
+    function escapeHTML(value) {
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // Format money in Indian rupees
+    function formatPrice(amount) {
+        return "₹" + Number(amount).toLocaleString("en-IN");
+    }
+
+    // Show / hide the "no orders" message safely
+    function showNoOrders(show) {
+        if (noOrders) {
+            noOrders.style.display = show ? "block" : "none";
+        }
+    }
+
     // Check login
     if (!user || isLoggedIn !== "true" || !token) {
 
@@ -32,10 +54,29 @@ if (ordersContainer) {
                     }
                 );
 
-                const data = await response.json();
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch {
+                    data = {};
+                }
+
+                // Token expired or invalid
+                if (response.status === 401) {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("user");
+                    localStorage.removeItem("isLoggedIn");
+                    localStorage.removeItem("userEmail");
+
+                    alert("Session expired. Please login again.");
+                    window.location.href = "login.html";
+                    return;
+                }
 
                 if (!response.ok) {
-                    throw new Error(data.message || "Unable to fetch orders");
+                    throw new Error(
+                        data.message || `Unable to fetch orders (error ${response.status})`
+                    );
                 }
 
                 const orders = data.orders;
@@ -44,11 +85,11 @@ if (ordersContainer) {
 
                 // No orders
                 if (!orders || orders.length === 0) {
-                    noOrders.style.display = "block";
+                    showNoOrders(true);
                     return;
                 }
 
-                noOrders.style.display = "none";
+                showNoOrders(false);
 
                 // Display orders
                 orders.forEach(order => {
@@ -59,25 +100,25 @@ if (ordersContainer) {
 
                     let productsHTML = "";
 
-                    order.products.forEach(product => {
+                    (order.products || []).forEach(product => {
 
                         productsHTML += `
                             <div class="order-product">
                                 <img
-                                    src="${product.image}"
-                                    alt="${product.name}"
+                                    src="${escapeHTML(product.image)}"
+                                    alt="${escapeHTML(product.name)}"
                                 >
 
                                 <div class="order-product-info">
 
-                                    <h3>${product.name}</h3>
+                                    <h3>${escapeHTML(product.name)}</h3>
 
                                     <p>
-                                        Quantity: ${product.quantity}
+                                        Quantity: ${Number(product.quantity)}
                                     </p>
 
                                     <p>
-                                        Price: ₹${product.price}
+                                        Price: ${formatPrice(product.price)}
                                     </p>
 
                                 </div>
@@ -95,11 +136,11 @@ if (ordersContainer) {
                         <div class="order-header">
 
                             <h3>
-                                Order #${order._id}
+                                Order #${escapeHTML(order._id)}
                             </h3>
 
                             <span class="order-status">
-                                ${order.status}
+                                ${escapeHTML(order.status)}
                             </span>
 
                         </div>
@@ -113,7 +154,7 @@ if (ordersContainer) {
                         <div class="order-footer">
 
                             <span class="order-total">
-                                Total: ₹${order.total}
+                                Total: ${formatPrice(order.total)}
                             </span>
 
                         </div>
@@ -128,11 +169,11 @@ if (ordersContainer) {
 
                 console.error("Fetch orders error:", error);
 
-                noOrders.style.display = "none";
+                showNoOrders(false);
 
                 ordersContainer.innerHTML = `
                     <p>Unable to load orders.
-                    Please refresh the page and try again.</p>
+                    If the server was idle, wait a few seconds and refresh the page.</p>
                 `;
 
             }

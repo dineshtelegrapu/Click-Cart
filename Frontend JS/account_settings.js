@@ -15,10 +15,25 @@ if (saveSettings) {
 
     let user = null;
 
+    // Remove login information
+    function clearLogin() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("isLoggedIn");
+        localStorage.removeItem("userEmail");
+    }
+
+    // Session expired or invalid token
+    function sessionExpired() {
+        clearLogin();
+        alert("Session expired. Please login again.");
+        window.location.href = "login.html";
+    }
+
     // CHECK LOGIN
     if (!token) {
         alert("Please login first.");
-        window.location.href = "../Frontend HTML/login.html";
+        window.location.href = "login.html";
     }
 
     else {
@@ -37,10 +52,17 @@ if (saveSettings) {
                     }
                 );
 
-                const data = await response.json();
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch {
+                    data = {};
+                }
 
                 if (!response.ok) {
-                    throw new Error(data.message || "Unable to load profile.");
+                    const err = new Error(data.message || "Unable to load profile.");
+                    err.status = response.status;
+                    throw err;
                 }
 
                 user = data.user;
@@ -56,14 +78,15 @@ if (saveSettings) {
 
             catch (error) {
                 console.error("Profile loading error:", error);
-                alert(error.message || "Unable to load account details.");
 
-                localStorage.removeItem("token");
-                localStorage.removeItem("user");
-                localStorage.removeItem("isLoggedIn");
-                localStorage.removeItem("userEmail");
+                // Log out only when the token is really invalid or expired
+                if (error.status === 401) {
+                    sessionExpired();
+                    return;
+                }
 
-                window.location.href = "../Frontend HTML/login.html";
+                // Network error or sleeping server: keep the user logged in
+                alert("Unable to reach the server. Please wait a few seconds and refresh the page.");
             }
         };
 
@@ -146,10 +169,20 @@ if (saveSettings) {
                     }
                 );
 
-                const data = await response.json();
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch {
+                    data = {};
+                }
+
+                if (response.status === 401) {
+                    sessionExpired();
+                    return;
+                }
 
                 if (!response.ok) {
-                    alert(data.message || "Unable to update settings.");
+                    alert(data.message || `Unable to update settings (error ${response.status}).`);
                     return;
                 }
 
@@ -161,7 +194,7 @@ if (saveSettings) {
 
                 alert("Account settings updated successfully!");
 
-                window.location.href = "../Frontend HTML/profile.html";
+                window.location.href = "profile.html";
 
             }
 
@@ -169,7 +202,7 @@ if (saveSettings) {
 
                 console.error("Settings update error:", error);
 
-                alert("Unable to connect to the server. Please try again.");
+                alert("Unable to connect to the server. If it was idle, wait a few seconds and try again.");
 
             }
 

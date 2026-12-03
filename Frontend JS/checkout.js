@@ -28,6 +28,29 @@ if (checkoutForm) {
     const placeOrderButton =
         document.getElementById("placeOrder");
 
+    // Prevent HTML injection when showing product data
+    function escapeHTML(value) {
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    // Format money in Indian rupees
+    function formatPrice(amount) {
+        return "₹" + Number(amount).toLocaleString("en-IN");
+    }
+
+    // Remove login information (cart is kept)
+    function clearLogin() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        localStorage.removeItem("isLoggedIn");
+        localStorage.removeItem("userEmail");
+    }
+
     // CHECK LOGIN
     if (!user || !token || isLoggedIn !== "true") {
         alert("Please login first.");
@@ -41,6 +64,8 @@ if (checkoutForm) {
     }
 
     else {
+
+        let isSubmitting = false;
 
         // DISPLAY CHECKOUT PRODUCTS
         function displayCheckoutProducts() {
@@ -62,13 +87,13 @@ if (checkoutForm) {
                 productCard.className = "checkout-product";
 
                 productCard.innerHTML = `
-                    <img src="${product.image}" alt="${product.name}">
+                    <img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}">
 
                     <div class="checkout-product-info">
-                        <h3>${product.name}</h3>
-                        <p>Quantity: ${product.quantity}</p>
-                        <p>Price: $${product.price}</p>
-                        <strong>$${productTotal}</strong>
+                        <h3>${escapeHTML(product.name)}</h3>
+                        <p>Quantity: ${Number(product.quantity)}</p>
+                        <p>Price: ${formatPrice(product.price)}</p>
+                        <strong>${formatPrice(productTotal)}</strong>
                     </div>
                 `;
 
@@ -76,14 +101,19 @@ if (checkoutForm) {
             });
 
             checkoutItems.textContent = totalItems;
-            checkoutSubtotal.textContent = "$" + subtotal;
-            checkoutTotal.textContent = "$" + subtotal;
+            checkoutSubtotal.textContent = formatPrice(subtotal);
+            checkoutTotal.textContent = formatPrice(subtotal);
         }
 
         // PLACE ORDER
         checkoutForm.addEventListener("submit", async function (event) {
 
             event.preventDefault();
+
+            // Ignore repeated clicks while an order is being placed
+            if (isSubmitting) {
+                return;
+            }
 
             // GET CUSTOMER INFORMATION
             const fullName =
@@ -117,6 +147,16 @@ if (checkoutForm) {
                 !pincode
             ) {
                 alert("Please fill in all delivery information.");
+                return;
+            }
+
+            if (!/^\d{10}$/.test(phone)) {
+                alert("Please enter a valid 10-digit phone number.");
+                return;
+            }
+
+            if (!/^\d{6}$/.test(pincode)) {
+                alert("Please enter a valid 6-digit pincode.");
                 return;
             }
 
@@ -158,6 +198,7 @@ if (checkoutForm) {
             try {
 
                 // DISABLE BUTTON
+                isSubmitting = true;
                 placeOrderButton.disabled = true;
                 placeOrderButton.textContent = "Placing Order...";
 
@@ -176,11 +217,24 @@ if (checkoutForm) {
                     }
                 );
 
-                const data = await response.json();
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch {
+                    data = {};
+                }
+
+                // Token expired or invalid
+                if (response.status === 401) {
+                    clearLogin();
+                    alert("Session expired. Please login again.");
+                    window.location.href = "login.html";
+                    return;
+                }
 
                 if (!response.ok) {
                     throw new Error(
-                        data.message || "Unable to place order."
+                        data.message || `Unable to place order (error ${response.status}).`
                     );
                 }
 
@@ -189,6 +243,7 @@ if (checkoutForm) {
 
                 alert("Order placed successfully!");
 
+                // Button stays disabled while the page redirects
                 window.location.href = "orders.html";
 
             }
@@ -197,12 +252,14 @@ if (checkoutForm) {
 
                 console.error("Order placement error:", error);
 
-                alert(error.message || "Unable to connect to the server. Please try again.");
+                if (error instanceof TypeError) {
+                    alert("Unable to connect to the server. If it was idle, wait a few seconds and try again.");
+                } else {
+                    alert(error.message || "Unable to place order. Please try again.");
+                }
 
-            }
-
-            finally {
-
+                // Allow the user to try again
+                isSubmitting = false;
                 placeOrderButton.disabled = false;
                 placeOrderButton.textContent = "Place Order";
 
