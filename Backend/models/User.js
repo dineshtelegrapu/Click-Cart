@@ -25,6 +25,17 @@ const userSchema = new mongoose.Schema(
             type: String,
             enum: ["customer", "admin"],
             default: "customer"
+        },
+
+        // Password reset fields (hidden from normal queries)
+        resetPasswordToken: {
+            type: String,
+            select: false
+        },
+
+        resetPasswordExpires: {
+            type: Date,
+            select: false
         }
     },
     {
